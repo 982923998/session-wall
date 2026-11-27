@@ -8,7 +8,7 @@ export function buildOrganization(board:ProjectBoard){
   const departments=board.rows
     .map(row=>({...row,name:row.name.replace(/\s*Agent$/i,""),threads:row.threads.filter(thread=>thread.id!==leader?.id)}))
     .filter(row=>row.id!=="router");
-  return {leader,departments,allThreads:all,candidates:all.filter(thread=>!thread.unavailable)};
+  return {leader,departments,allThreads:all};
 }
 
 export function autoCollapseOrganization(board:ProjectBoard,state:BoardState,previous:Map<string,ThreadCardStatus>){

@@ -24,6 +24,7 @@ test("one permanent Leader, compact offices, real transfer pulses and direct emp
   });
   await page.goto("http://127.0.0.1:3000/session-board");
   const root=page.locator('[data-org-leader]');
+  await expect(page.getByLabel("指定 Leader")).toHaveCount(0);
   await expect(root.getByRole("button",{name:"leader · main",exact:true})).toBeVisible();
   await expect(root.getByTitle("折叠卡片")).toBeHidden();
   await expect(page.locator('[data-org-office="router"]')).toHaveCount(0);

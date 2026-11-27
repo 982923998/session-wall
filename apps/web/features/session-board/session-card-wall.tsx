@@ -992,14 +992,12 @@ export function SessionCardWall() {
           <OrganizationTree
             leader={organization.leader}
             departments={organization.departments}
-            candidates={organization.candidates}
             allThreads={organization.allThreads}
             query={deferredQuery}
             collapsed={id=>board.project?(boardState.collapsedRows[rowStateKey(board.project.id,id)]??true):true}
             isWorking={thread=>["active","pending"].includes(threadDisplayStatus(thread,boardState.threadReviews[thread.id]))}
             onToggle={toggleRowCollapsed}
             onEvents={()=>void refreshThreads()}
-            onLeaderChange={id=>persist({...boardStateRef.current,projects:boardStateRef.current.projects.map(project=>project.id===board.project?.id?{...project,leaderThreadId:id}:project)})}
             renderCard={thread=>board.unassignedThreads.some(item=>item.id===thread.id)?(
               <UnassignedThreadRow
                 thread={thread} collapsed={thread.id===organization.leader?.id?false:Boolean(boardState.collapsedThreads[thread.id])}

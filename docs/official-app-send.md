@@ -84,9 +84,9 @@ Keep the uploads directory because native conversation history may reference it.
 
 ## Leader and office tree, 2026-11-27
 
-Each project has one selected Leader. A single legacy Router is selected
-automatically; multiple candidates require an explicit selection. The selection
-survives catalog refreshes. Router remains a title compatibility alias, with no
+Each project keeps its existing Leader assignment across catalog refreshes, without
+a Leader selector in the page. A single legacy Router is assigned automatically.
+Router remains a title compatibility alias, with no
 separate Router office or second Leader. Existing conversations are preserved.
 
 The Leader card never folds. Offices show compact employee counts; idle employees

@@ -9,9 +9,9 @@ import {parseDelegationEvents} from "./organization";
 type Department={id:string;name:string;threads:CodexThread[]};
 type Edge={key:string;path:string;threadId?:string;officeId:string};
 
-export function OrganizationTree({leader,departments,candidates,allThreads,renderCard,onLeaderChange,onEvents,collapsed,onToggle,query,isWorking}: {
-  leader?:CodexThread;departments:Department[];candidates:CodexThread[];allThreads:CodexThread[];
-  renderCard:(thread:CodexThread)=>ReactNode;onLeaderChange:(id:string)=>void;
+export function OrganizationTree({leader,departments,allThreads,renderCard,onEvents,collapsed,onToggle,query,isWorking}: {
+  leader?:CodexThread;departments:Department[];allThreads:CodexThread[];
+  renderCard:(thread:CodexThread)=>ReactNode;
   onEvents:()=>void;collapsed:(id:string)=>boolean;onToggle:(id:string)=>void;query:string;
   isWorking:(thread:CodexThread)=>boolean;
 }){
@@ -99,11 +99,7 @@ export function OrganizationTree({leader,departments,candidates,allThreads,rende
       </svg>
       <div className="relative z-[1] w-60 shrink-0 space-y-3 pt-7">
         <div className="flex items-center gap-2 font-semibold"><Crown className="size-4 text-brand"/>Leader</div>
-        <select aria-label="指定 Leader" value={leader?.id||""} onChange={event=>onLeaderChange(event.target.value)} className="w-full rounded-md border border-input bg-background px-2 py-1 text-caption">
-          <option value="" disabled>请选择一个 Leader</option>
-          {candidates.map(thread=><option key={thread.id} value={thread.id}>{thread.name||thread.id} · {thread.id.slice(-6)}</option>)}
-        </select>
-        <div data-org-leader className="w-fit">{leader?renderCard(leader):<div className="w-52 rounded-lg border border-dashed border-surface-border bg-background p-4 text-caption text-muted-foreground">指定唯一的 Leader 后，即可从这里统一安排工作。</div>}</div>
+        <div data-org-leader className="w-fit">{leader?renderCard(leader):<div className="w-52 rounded-lg border border-dashed border-surface-border bg-background p-4 text-caption text-muted-foreground">尚未检测到 Leader 会话。</div>}</div>
         <p className="text-micro leading-5 text-muted-foreground">Leader 消息会附带本项目组织规则与员工名单，优先复用员工，需要时按原生工具创建新员工。</p>
       </div>
       <div className="relative z-[1] min-w-0 flex-1 space-y-3">
@@ -111,7 +107,7 @@ export function OrganizationTree({leader,departments,candidates,allThreads,rende
           const employees=department.threads.filter(visible);
           const shown=employees.filter(thread=>query||!collapsed(department.id)||isWorking(thread));
           return <div key={department.id} className="flex min-h-16 items-center gap-10">
-            <button data-org-office={department.id} type="button" aria-expanded={!collapsed(department.id)} onClick={()=>onToggle(department.id)} className="flex w-44 shrink-0 items-center gap-2 rounded-xl border border-surface-border bg-surface-raised p-3 text-left text-caption shadow-xs">
+            <button data-org-office={department.id} type="button" aria-expanded={!collapsed(department.id)} onClick={()=>onToggle(department.id)} className="flex w-40 shrink-0 items-center gap-2 rounded-xl border border-surface-border bg-surface-raised p-2.5 text-left text-caption shadow-xs">
               <Building2 className="size-4 shrink-0 text-brand"/><span className="flex-1">{department.name}<span className="mt-1 block text-micro text-muted-foreground">{department.threads.length} 位员工</span></span>{collapsed(department.id)?<ChevronRight className="size-4"/>:<ChevronDown className="size-4"/>}
             </button>
             <div className="flex min-w-56 flex-1 flex-wrap items-center gap-3">{shown.map(thread=><div key={thread.id} data-org-employee={thread.id} data-office-id={department.id} className="w-fit">{renderCard(thread)}</div>)}{employees.length>shown.length?<button type="button" onClick={()=>onToggle(department.id)} className="rounded-lg border border-dashed border-surface-border px-3 py-2 text-caption text-muted-foreground hover:text-foreground">展开 {employees.length-shown.length} 位空闲员工</button>:null}</div>
