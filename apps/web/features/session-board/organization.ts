@@ -14,6 +14,7 @@ export function buildOrganization(board:ProjectBoard){
 export function autoCollapseOrganization(board:ProjectBoard,state:BoardState,previous:Map<string,ThreadCardStatus>){
   const statuses=new Map(previous);
   const collapsedThreads={...state.collapsedThreads};
+  const collapsedRows={...state.collapsedRows};
   let changed=false;
   for(const thread of [...board.rows.flatMap(row=>row.threads),...board.unassignedThreads]){
     const status=threadDisplayStatus(thread,state.threadReviews[thread.id]);
@@ -24,7 +25,13 @@ export function autoCollapseOrganization(board:ProjectBoard,state:BoardState,pre
       if(collapsedThreads[thread.id]){delete collapsedThreads[thread.id];changed=true;}
     }else if(!collapsedThreads[thread.id]&&board.project){collapsedThreads[thread.id]=board.project.id;changed=true;}
   }
-  return {state:changed?{...state,collapsedThreads}:state,statuses};
+  if(board.project)for(const department of buildOrganization(board).departments){
+    const busy=department.threads.some(thread=>["active","pending"].includes(statuses.get(thread.id)||""));
+    const updated=previous.size===0||department.threads.length===0||department.threads.some(thread=>previous.get(thread.id)!==statuses.get(thread.id));
+    const key=`${board.project.id}::${department.id}`;
+    if(!busy&&updated&&collapsedRows[key]===false){collapsedRows[key]=true;changed=true;}
+  }
+  return {state:changed?{...state,collapsedThreads,collapsedRows}:state,statuses};
 }
 
 export const LEADER_START="<!-- session-wall-leader:v1\n";

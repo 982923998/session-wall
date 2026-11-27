@@ -54,3 +54,19 @@ it("has no unassigned office and folds idle cards without overriding manual chan
   const leaderFolded={...state,collapsedThreads:{[leader.id]:"/project"}};
   expect(autoCollapseOrganization(idleLeaderBoard,leaderFolded,new Map([[leader.id,"completed"]])).state.collapsedThreads[leader.id]).toBeUndefined();
 });
+
+it("folds an open office only after its last running or pending employee becomes idle",()=>{
+  const key="/project::writing";
+  const state={...DEFAULT_BOARD_STATE,projects:[{id:"/project",name:"Project",agents:DEFAULT_AGENTS,leaderThreadId:leader.id}],collapsedRows:{[key]:false}};
+  const board=(status:string)=>buildProjectBoard([leader,{...writer,status}],state,"/project");
+  const running=autoCollapseOrganization(board("active"),state,new Map());
+  expect(running.state.collapsedRows[key]).toBe(false);
+  const pendingState={...running.state,threadReviews:{[writer.id]:{state:"pending" as const,activityAt:0}}};
+  const pending=autoCollapseOrganization(board("completed"),pendingState,running.statuses);
+  expect(pending.state.collapsedRows[key]).toBe(false);
+  const reviewedState={...pending.state,threadReviews:{[writer.id]:{state:"reviewed" as const,activityAt:0}}};
+  const reviewed=autoCollapseOrganization(board("completed"),reviewedState,pending.statuses);
+  expect(reviewed.state.collapsedRows[key]).toBe(true);
+  const manuallyOpened={...reviewed.state,collapsedRows:{[key]:false}};
+  expect(autoCollapseOrganization(board("completed"),manuallyOpened,reviewed.statuses).state).toBe(manuallyOpened);
+});
