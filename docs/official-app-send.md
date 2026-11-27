@@ -122,3 +122,20 @@ helper path; it does not accept arbitrary helpers with the same executable name.
 
 To roll back, restore the checkpoint source and backed-up backend executable;
 leave native task history and uploads intact.
+
+## Router is the Leader by default, 2026-11-27
+
+The shared `neuro-ai-research-router` skill, profile, project template and current
+pinned research projects now use the same Leader responsibilities: assign work,
+follow actual progress, verify delivery and summarize. Dispatch is not a stopping
+point. Existing Router identities and employee chats are preserved, without a
+registry schema migration or new executor. The Leader message context asks an
+existing conversation to reread the upgraded rules once for
+`leader-dispatch-2026-11-27`; subsequent messages reuse them as appropriate.
+Native tool availability and genuine approval requirements remain unchanged.
+
+Pre-change checkpoint: `leader/pre-dispatch-20261127`. Original rule files,
+including previously untracked or dirty project rules, are saved under
+`/Users/chenmayao/Library/Application Support/SessionWall/backup-leader-skills-20261127-103258`.
+Only the Leader instruction context changed in Card; employee text/image sending,
+the original Dialog and all backend execution/queue handling remain unchanged.
