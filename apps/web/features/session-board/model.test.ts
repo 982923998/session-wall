@@ -148,6 +148,8 @@ describe("session board model", () => {
 
     const directlyStartedAgain = {
       ...invokedCompleted,
+      parent_thread_id: "leader",
+      delegated: true,
       latest_turn_origin: "direct" as const,
       status: "active",
       recency_at: 30,
@@ -172,7 +174,7 @@ describe("session board model", () => {
   it("uses seven default agent rows for detected projects", () => {
     expect(DEFAULT_BOARD_STATE.projects).toEqual([]);
     expect(DEFAULT_AGENTS.map((agent) => agent.name)).toEqual([
-      "Router Agent",
+      "Leader",
       "Domain Agent",
       "Methods Agent",
       "Implementation Agent",
@@ -456,7 +458,7 @@ describe("session board model", () => {
     });
     const source = [{ id: "router-dot", name: "router · main", cwd }];
     const board = buildProjectBoard(source, mergeDetectedProjects(source, saved), cwd);
-    expect(saved.projects[0]?.agents[0]).toEqual({ id: "router", name: "Router Agent" });
+    expect(saved.projects[0]?.agents[0]).toEqual({ id: "router", name: "Leader" });
     expect(saved.assignments.t1?.agentId).toBe("router");
     expect(board.rows.find((row) => row.id === "router")?.threads.map((thread) => thread.id)).toEqual(["router-dot"]);
   });

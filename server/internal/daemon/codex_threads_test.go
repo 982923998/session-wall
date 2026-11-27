@@ -685,12 +685,14 @@ INSERT INTO thread_turns VALUES
   ('direct-thread', 'direct-turn', 1, 'completed', 10, 'direct-user'),
   ('called-thread', 'called-turn', 1, 'completed', 20, 'called-user'),
   ('reused-thread', 'old-called-turn', 1, 'completed', 30, 'old-called-user'),
-  ('reused-thread', 'new-direct-turn', 2, 'completed', 40, 'new-direct-user');
+  ('reused-thread', 'new-direct-turn', 2, 'completed', 40, 'new-direct-user'),
+  ('native-worker', 'worker-turn', 1, 'completed', 50, NULL);
 INSERT INTO thread_items VALUES
   ('direct-thread', 'direct-turn', 'direct-user', 1, '{"type":"userMessage","id":"direct-user","content":[{"type":"text","text":"请直接处理"}]}', 'userMessage'),
   ('called-thread', 'called-turn', 'called-user', 1, '{"type":"userMessage","id":"called-user","content":[{"type":"text","text":"<codex_delegation>\n<source_thread_id>root-thread</source_thread_id>\n<input>请协助处理</input>\n</codex_delegation>"}]}', 'userMessage'),
   ('reused-thread', 'old-called-turn', 'old-called-user', 1, '{"type":"userMessage","id":"old-called-user","content":[{"type":"text","text":"<codex_delegation>\n<source_thread_id>root-thread</source_thread_id>\n<input>旧调用</input>\n</codex_delegation>"}]}', 'userMessage'),
-  ('reused-thread', 'new-direct-turn', 'new-direct-user', 2, '{"type":"userMessage","id":"new-direct-user","content":[{"type":"text","text":"现在由用户直接继续"}]}', 'userMessage');`
+  ('reused-thread', 'new-direct-turn', 'new-direct-user', 2, '{"type":"userMessage","id":"new-direct-user","content":[{"type":"text","text":"现在由用户直接继续"}]}', 'userMessage'),
+  ('native-worker', 'worker-turn', 'delegation', 1, '{"type":"functionCallOutput","id":"delegation","output":"<codex_delegation>\n<source_thread_id>root-thread</source_thread_id>\n<input>只回复回执</input>\n</codex_delegation>"}', 'functionCallOutput');`
 	if output, err := exec.Command("sqlite3", database, setup).CombinedOutput(); err != nil {
 		t.Fatalf("prepare turn delegation database: %v: %s", err, output)
 	}
@@ -698,6 +700,7 @@ INSERT INTO thread_items VALUES
 		{ID: "direct-thread", LatestTurnOrigin: "delegated"},
 		{ID: "called-thread"},
 		{ID: "reused-thread", LatestTurnOrigin: "delegated"},
+		{ID: "native-worker"},
 	}
 
 	markCodexLatestTurnOrigins(context.Background(), codexHome, threads)
@@ -710,6 +713,9 @@ INSERT INTO thread_items VALUES
 	}
 	if threads[2].LatestTurnOrigin != "direct" {
 		t.Fatalf("reused latest turn origin = %q", threads[2].LatestTurnOrigin)
+	}
+	if threads[3].LatestTurnOrigin != "delegated" {
+		t.Fatalf("native worker latest turn origin = %q", threads[3].LatestTurnOrigin)
 	}
 }
 

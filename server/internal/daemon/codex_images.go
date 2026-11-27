@@ -35,7 +35,7 @@ func readCodexImageMessage(w http.ResponseWriter, r *http.Request, root string) 
 	if len(files) == 0 || len(files) > codexImageCountMax {
 		return "", nil, fmt.Errorf("请选择 1–6 张图片")
 	}
-	if len([]byte(message)) > codexMessageTextMax {
+	if !codexMessageLengthOK(message) {
 		return "", nil, fmt.Errorf("文字内容过长")
 	}
 	if err := os.MkdirAll(root, 0700); err != nil {

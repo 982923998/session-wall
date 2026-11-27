@@ -656,6 +656,7 @@ func normalizeCodexTranscriptItem(raw json.RawMessage) (CodexTranscriptItem, boo
 		Query            string          `json:"query"`
 		Status           string          `json:"status"`
 		Content          json.RawMessage `json:"content"`
+		Output           json.RawMessage `json:"output"`
 		Server           string          `json:"server"`
 		Tool             string          `json:"tool"`
 		Result           struct {
@@ -674,6 +675,12 @@ func normalizeCodexTranscriptItem(raw json.RawMessage) (CodexTranscriptItem, boo
 	}
 
 	switch item.Type {
+	case "functionCallOutput":
+		var text string
+		if json.Unmarshal(item.Output, &text) != nil || !codexMessageIsDelegated(text) {
+			return CodexTranscriptItem{}, false
+		}
+		return CodexTranscriptItem{ID: item.ID, ClientID: item.ClientID, Kind: "user", Text: text}, true
 	case "userMessage":
 		var contentItems []struct {
 			Type string `json:"type"`
@@ -698,6 +705,7 @@ func normalizeCodexTranscriptItem(raw json.RawMessage) (CodexTranscriptItem, boo
 			}
 		}
 		text := strings.TrimSpace(strings.Join(parts, "\n"))
+		text = codexVisibleUserText(text)
 		if text == "" && imageCount > 0 {
 			text = "（图片）"
 		}
@@ -1098,22 +1106,29 @@ func codexTurnOriginFromUserItem(raw json.RawMessage) string {
 	if !ok || item.Kind != "user" {
 		return ""
 	}
-	message := strings.TrimSpace(item.Text)
+	if codexMessageIsDelegated(item.Text) {
+		return "delegated"
+	}
+	return "direct"
+}
+
+func codexMessageIsDelegated(text string) bool {
+	message := strings.TrimSpace(text)
 	if !strings.HasPrefix(message, "<codex_delegation>") {
-		return "direct"
+		return false
 	}
 	const openTag = "<source_thread_id>"
 	const closeTag = "</source_thread_id>"
 	start := strings.Index(message, openTag)
 	if start < 0 {
-		return "direct"
+		return false
 	}
 	start += len(openTag)
 	end := strings.Index(message[start:], closeTag)
 	if end < 0 || strings.TrimSpace(message[start:start+end]) == "" {
-		return "direct"
+		return false
 	}
-	return "delegated"
+	return strings.HasSuffix(message, "</codex_delegation>")
 }
 
 func markCodexLatestTurnOrigins(ctx context.Context, codexHome string, threads []CodexThreadSummary) {
@@ -1121,15 +1136,26 @@ func markCodexLatestTurnOrigins(ctx context.Context, codexHome string, threads [
 	if codexHome == "" || len(threads) == 0 {
 		return
 	}
-	const query = `WITH ranked AS (
+	ids := make([]string, 0, len(threads))
+	for _, thread := range threads {
+		ids = append(ids, sqliteStringLiteral(thread.ID))
+	}
+	query := `WITH ranked AS (
   SELECT thread_id, turn_id, first_user_item_id,
     ROW_NUMBER() OVER (
       PARTITION BY thread_id
       ORDER BY COALESCE(started_at, 0) DESC, rollout_ordinal DESC
     ) AS position
   FROM thread_turns
+  WHERE thread_id IN (` + strings.Join(ids, ",") + `)
 )
-SELECT t.thread_id, COALESCE(i.item_json, '') AS item_json
+SELECT t.thread_id, COALESCE(i.item_json, (
+  SELECT delegated.item_json FROM thread_items delegated
+  WHERE delegated.thread_id = t.thread_id AND delegated.turn_id = t.turn_id
+    AND json_extract(delegated.item_json, '$.type') = 'functionCallOutput'
+    AND trim(json_extract(delegated.item_json, '$.output')) LIKE '<codex_delegation>%'
+  ORDER BY delegated.rollout_ordinal LIMIT 1
+), '') AS item_json
 FROM ranked t
 LEFT JOIN thread_items i
   ON i.thread_id = t.thread_id
@@ -2467,7 +2493,7 @@ func codexSendMessageHandler(
 			http.Error(w, "message is required", http.StatusBadRequest)
 			return
 		}
-		if len([]byte(message)) > codexMessageTextMax {
+		if !codexMessageLengthOK(message) {
 			http.Error(w, "message is too long", http.StatusRequestEntityTooLarge)
 			return
 		}

@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import {buildOrganization,leaderMessage,autoCollapseOrganization} from "./organization";
+import {OrganizationTree} from "./organization-tree";
 import {parseThreadSettings,fastModeLabel} from "./thread-settings";
 import {IMAGE_ACCEPT,validateImages,transferImageFiles,transcriptImageURLs} from "./image-attachments";
 import {observeMessageTiming, messageTimingText, type MessageTiming} from "./message-timing";
@@ -76,7 +78,6 @@ import {
   threadDisplayStatus,
   transcriptSignature,
   transcriptProgress,
-  type BoardAgent,
   type BoardState,
   type CodexModel,
   type CodexProject,
@@ -84,7 +85,6 @@ import {
   type CodexThreadTranscript,
   type CodexTranscriptItem,
   type ThreadCardStatus,
-  type ThreadReviewState,
 } from "./model";
 
 const THREAD_CATALOG_URL = "http://127.0.0.1:19514/codex/threads";
@@ -96,7 +96,6 @@ const THREAD_OPEN_URL = "http://127.0.0.1:19514/codex/open-thread";
 const THREAD_RESTORE_URL = "http://127.0.0.1:19514/codex/restore-thread";
 const THREAD_STATUS_POLL_MS = 5_000;
 const THREAD_TRANSCRIPT_POLL_MS = 500;
-const UNASSIGNED_ROW_ID = "unassigned";
 
 const REASONING_LABELS: Record<string, string> = {
   none: "无",
@@ -137,15 +136,6 @@ function formatActivity(thread: CodexThread): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(seconds * 1000));
-}
-
-function matchesSearch(thread: CodexThread, query: string): boolean {
-  if (!query) return true;
-  return [thread.name, thread.preview, thread.cwd, thread.branch]
-    .filter(Boolean)
-    .join(" ")
-    .toLocaleLowerCase()
-    .includes(query);
 }
 
 function rowStateKey(projectId: string, rowId: string): string {
@@ -356,90 +346,6 @@ function SessionCard({
   );
 }
 
-function AgentRow({
-  agent,
-  threads,
-  query,
-  collapsed,
-  collapsedThreads,
-  reviewStates,
-  onToggleCollapsed,
-  onToggleThread,
-  onPreview,
-  onOpen,
-  onDelete,
-  onRestore,
-  restoringThreadId,
-}: {
-  agent: BoardAgent;
-  threads: CodexThread[];
-  query: string;
-  collapsed: boolean;
-  collapsedThreads: Record<string, string>;
-  reviewStates: Record<string, ThreadReviewState>;
-  onToggleCollapsed: () => void;
-  onToggleThread: (threadId: string) => void;
-  onPreview: (thread: CodexThread) => void;
-  onOpen: (thread: CodexThread) => void;
-  onDelete: (threadId: string) => void;
-  onRestore: (thread: CodexThread) => void;
-  restoringThreadId: string;
-}) {
-  const visible = threads.filter((thread) => matchesSearch(thread, query));
-  if (collapsed) {
-    return (
-      <section className="overflow-hidden rounded-xl border border-surface-border bg-surface-raised/80 shadow-xs">
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover/60"
-        >
-          <ChevronRight className="size-4 text-muted-foreground" />
-          <Bot className="size-4 text-brand" />
-          <span className="text-body font-semibold">{agent.name}</span>
-          <span className="ml-auto text-caption text-muted-foreground">{visible.length} 张会话卡片</span>
-        </button>
-      </section>
-    );
-  }
-  return (
-    <section className="grid min-h-40 grid-cols-[184px_minmax(0,1fr)] overflow-hidden rounded-xl border border-surface-border bg-surface-raised/80 shadow-xs max-md:grid-cols-1">
-      <header className="border-r border-surface-border bg-surface-hover/60 p-4 max-md:border-r-0 max-md:border-b">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon-xs" className="-ml-1 text-muted-foreground" onClick={onToggleCollapsed} title="折叠整行">
-            <ChevronDown />
-            <span className="sr-only">折叠 {agent.name}</span>
-          </Button>
-          <Bot className="size-4 text-brand" />
-          <h2 className="text-body font-semibold">{agent.name}</h2>
-        </div>
-        <p className="mt-2 text-caption text-muted-foreground">{visible.length} 张会话卡片</p>
-      </header>
-      <div className="flex min-w-0 gap-3 overflow-x-auto p-3">
-        {visible.length ? (
-          visible.map((thread) => (
-            <SessionCard
-              key={thread.id}
-              thread={thread}
-              collapsed={Boolean(collapsedThreads[thread.id])}
-              status={threadDisplayStatus(thread, reviewStates[thread.id])}
-              onToggleCollapsed={() => onToggleThread(thread.id)}
-              onPreview={() => onPreview(thread)}
-              onOpen={() => onOpen(thread)}
-              onDelete={() => onDelete(thread.id)}
-              onRestore={() => onRestore(thread)}
-              restoring={restoringThreadId === thread.id}
-            />
-          ))
-        ) : (
-          <div className="grid min-w-56 flex-1 place-items-center text-caption text-muted-foreground">
-            {query ? "没有匹配的会话" : "暂无会话卡片"}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
 
 function UnassignedThreadRow({
   thread,
@@ -509,70 +415,6 @@ function UnassignedThreadRow({
   );
 }
 
-function UnassignedSection({
-  threads,
-  query,
-  collapsed,
-  collapsedThreads,
-  reviewStates,
-  onToggleCollapsed,
-  onToggleThread,
-  onPreview,
-  onOpen,
-  onDelete,
-  onRestore,
-  restoringThreadId,
-}: {
-  threads: CodexThread[];
-  query: string;
-  collapsed: boolean;
-  collapsedThreads: Record<string, string>;
-  reviewStates: Record<string, ThreadReviewState>;
-  onToggleCollapsed: () => void;
-  onToggleThread: (threadId: string) => void;
-  onPreview: (thread: CodexThread) => void;
-  onOpen: (thread: CodexThread) => void;
-  onDelete: (threadId: string) => void;
-  onRestore: (thread: CodexThread) => void;
-  restoringThreadId: string;
-}) {
-  const visible = threads.filter((thread) => matchesSearch(thread, query));
-  return (
-    <section className="overflow-hidden rounded-xl border border-surface-border bg-surface-raised/80 shadow-xs">
-      <button
-        type="button"
-        onClick={onToggleCollapsed}
-        className="flex w-full items-center gap-3 bg-surface-hover/60 px-4 py-3 text-left transition-colors hover:bg-surface-hover"
-      >
-        {collapsed ? <ChevronRight className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
-        <span className="text-body font-semibold">无角色会话</span>
-        <span className="ml-auto text-caption text-muted-foreground">{visible.length} 个会话</span>
-      </button>
-      {!collapsed ? (
-        <div>
-          {visible.length ? visible.map((thread) => (
-            <UnassignedThreadRow
-              key={thread.id}
-              thread={thread}
-              collapsed={Boolean(collapsedThreads[thread.id])}
-              status={threadDisplayStatus(thread, reviewStates[thread.id])}
-              onToggleCollapsed={() => onToggleThread(thread.id)}
-              onPreview={() => onPreview(thread)}
-              onOpen={() => onOpen(thread)}
-              onDelete={() => onDelete(thread.id)}
-              onRestore={() => onRestore(thread)}
-              restoring={restoringThreadId === thread.id}
-            />
-          )) : (
-            <div className="px-4 py-6 text-center text-caption text-muted-foreground">
-              {query ? "没有匹配的无角色会话" : "暂无无角色会话"}
-            </div>
-          )}
-        </div>
-      ) : null}
-    </section>
-  );
-}
 
 export function SessionCardWall() {
   const [boardState, setBoardState] = useState<BoardState>(DEFAULT_BOARD_STATE);
@@ -638,6 +480,14 @@ export function SessionCardWall() {
   const [draftAgents, setDraftAgents] = useState("");
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase());
   const board = buildProjectBoard(threads, boardState, activeProjectId);
+  const organization=buildOrganization(board);
+  const automaticCardStatuses=useRef<Map<string,ThreadCardStatus>>(new Map());
+  const cardStatusSignature=board.project?.leaderThreadId+JSON.stringify([...board.rows.flatMap(row=>row.threads),...board.unassignedThreads].map(thread=>[thread.id,threadDisplayStatus(thread,boardState.threadReviews[thread.id])]));
+  useEffect(()=>{
+    const next=autoCollapseOrganization(board,boardStateRef.current,automaticCardStatuses.current);
+    automaticCardStatuses.current=next.statuses;
+    if(next.state!==boardStateRef.current)persist(next.state);
+  },[cardStatusSignature]);
   const roleCardCount = board.rows.reduce((sum, row) => sum + row.threads.length, 0);
   const projectSessionCount = roleCardCount + board.unassignedThreads.length;
   const previewCatalogThread = previewThread
@@ -908,11 +758,7 @@ export function SessionCardWall() {
     if (!board.project) return;
     const key = rowStateKey(board.project.id, rowId);
     const collapsedRows = { ...boardState.collapsedRows };
-    if (collapsedRows[key]) {
-      delete collapsedRows[key];
-    } else {
-      collapsedRows[key] = true;
-    }
+    collapsedRows[key] = !(collapsedRows[key] ?? true);
     persist({ ...boardState, collapsedRows });
   }
 
@@ -946,12 +792,13 @@ export function SessionCardWall() {
     setMessageError("");
     try {
       const params = new URLSearchParams({ thread_id: thread.id });
+      const outgoingMessage=thread.id===organization.leader?.id?leaderMessage(board,thread,message):message;
       const form=attachments.length?new FormData():null;
-      if(form){form.append("message",message);for(const image of attachments)form.append("images",image.file,image.file.name);}
+      if(form){form.append("message",outgoingMessage);for(const image of attachments)form.append("images",image.file,image.file.name);}
       const response = await fetch(`${THREAD_SEND_URL}?${params.toString()}`, {
         method: "POST",
         headers: form ? undefined : { "Content-Type": "text/plain;charset=UTF-8" },
-        body: form || message,
+        body: form || outgoingMessage,
       });
       if (!response.ok) throw new Error((await response.text()) || `HTTP ${response.status}`);
       const result = messageResultSchema.parse(await response.json());
@@ -1100,7 +947,7 @@ export function SessionCardWall() {
           ))}
         </nav>
         <div className="mt-auto rounded-lg border border-surface-border bg-surface-hover/45 p-3 text-caption leading-5 text-muted-foreground">
-          项目由 Codex 工作目录识别。会话标题中 “ · ” 前的角色决定 Agent 行。
+          每个项目由一个 Leader 统筹；角色类型对应办公室，对话卡片对应员工。
         </div>
       </aside>
 
@@ -1127,7 +974,7 @@ export function SessionCardWall() {
           <div className="mt-3 flex gap-2 text-caption text-muted-foreground">
             <span className="rounded-full bg-muted px-2 py-1">{projectSessionCount} 个项目会话</span>
             <span className="rounded-full bg-muted px-2 py-1">{roleCardCount} 张角色卡片</span>
-            <span className="rounded-full bg-muted px-2 py-1">{board.rows.length} 个 Agent 行</span>
+            <span className="rounded-full bg-muted px-2 py-1">{organization.departments.length} 个办公室</span>
           </div>
         </header>
 
@@ -1142,37 +989,36 @@ export function SessionCardWall() {
               </div>
             </div>
           ) : null}
-          {board.rows.map((row) => (
-            <AgentRow
-              key={row.id}
-              agent={row}
-              threads={row.threads}
-              query={deferredQuery}
-              collapsed={Boolean(board.project && boardState.collapsedRows[rowStateKey(board.project.id, row.id)])}
-              collapsedThreads={boardState.collapsedThreads}
-              reviewStates={boardState.threadReviews}
-              onToggleCollapsed={() => toggleRowCollapsed(row.id)}
-              onToggleThread={toggleThreadCollapsed}
-              onPreview={setPreviewThread}
-              onOpen={(thread) => void openThread(thread)}
-              onDelete={hideSession}
-              onRestore={(thread) => void restoreThread(thread)}
-              restoringThreadId={restoringThreadId}
-            />
-          ))}
-          <UnassignedSection
-            threads={board.unassignedThreads}
+          <OrganizationTree
+            leader={organization.leader}
+            departments={organization.departments}
+            candidates={organization.candidates}
+            allThreads={organization.allThreads}
             query={deferredQuery}
-            collapsed={Boolean(board.project && boardState.collapsedRows[rowStateKey(board.project.id, UNASSIGNED_ROW_ID)])}
-            collapsedThreads={boardState.collapsedThreads}
-            reviewStates={boardState.threadReviews}
-            onToggleCollapsed={() => toggleRowCollapsed(UNASSIGNED_ROW_ID)}
-            onToggleThread={toggleThreadCollapsed}
-            onPreview={setPreviewThread}
-            onOpen={(thread) => void openThread(thread)}
-            onDelete={hideSession}
-            onRestore={(thread) => void restoreThread(thread)}
-            restoringThreadId={restoringThreadId}
+            collapsed={id=>board.project?(boardState.collapsedRows[rowStateKey(board.project.id,id)]??true):true}
+            isWorking={thread=>["active","pending"].includes(threadDisplayStatus(thread,boardState.threadReviews[thread.id]))}
+            onToggle={toggleRowCollapsed}
+            onEvents={()=>void refreshThreads()}
+            onLeaderChange={id=>persist({...boardStateRef.current,projects:boardStateRef.current.projects.map(project=>project.id===board.project?.id?{...project,leaderThreadId:id}:project)})}
+            renderCard={thread=>board.unassignedThreads.some(item=>item.id===thread.id)?(
+              <UnassignedThreadRow
+                thread={thread} collapsed={thread.id===organization.leader?.id?false:Boolean(boardState.collapsedThreads[thread.id])}
+                status={threadDisplayStatus(thread,boardState.threadReviews[thread.id])}
+                onToggleCollapsed={()=>toggleThreadCollapsed(thread.id)}
+                onPreview={()=>setPreviewThread(thread)} onOpen={()=>void openThread(thread)}
+                onDelete={()=>hideSession(thread.id)} onRestore={()=>void restoreThread(thread)}
+                restoring={restoringThreadId===thread.id}
+              />
+            ):(
+              <SessionCard
+                thread={thread} collapsed={thread.id===organization.leader?.id?false:Boolean(boardState.collapsedThreads[thread.id])}
+                status={threadDisplayStatus(thread,boardState.threadReviews[thread.id])}
+                onToggleCollapsed={()=>toggleThreadCollapsed(thread.id)}
+                onPreview={()=>setPreviewThread(thread)} onOpen={()=>void openThread(thread)}
+                onDelete={()=>hideSession(thread.id)} onRestore={()=>void restoreThread(thread)}
+                restoring={restoringThreadId===thread.id}
+              />
+            )}
           />
         </div>
       </main>

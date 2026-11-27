@@ -86,6 +86,7 @@ export interface BoardProject {
   id: string;
   name: string;
   agents: BoardAgent[];
+  leaderThreadId?: string;
 }
 
 export interface ThreadAssignment {
@@ -120,7 +121,7 @@ export type ThreadCardStatus = "active" | "completed" | "pending" | "reviewed" |
 export const BOARD_STORAGE_KEY = "multica:codex-session-card-wall:v1";
 
 export const DEFAULT_AGENTS: BoardAgent[] = [
-  { id: "router", name: "Router Agent" },
+  { id: "router", name: "Leader" },
   { id: "domain", name: "Domain Agent" },
   { id: "methods", name: "Methods Agent" },
   { id: "implementation", name: "Implementation Agent" },
@@ -222,6 +223,7 @@ export function reconcileThreadReviews(threads: CodexThread[], sourceState: Boar
 }
 
 function threadTurnIsDelegated(thread: CodexThread): boolean {
+  if (thread.latest_turn_origin === "direct") return false;
   return thread.latest_turn_origin === "delegated"
     || Boolean(thread.parent_thread_id || thread.delegated);
 }
@@ -232,8 +234,8 @@ function normalizeAgents(value: unknown): BoardAgent[] {
     .map((agent) => {
       const id = text(agent?.id);
       const name = text(agent?.name) || "未命名 Agent";
-      if (id === "leader") {
-        return { id: "router", name: name === "Leader Agent" ? "Router Agent" : name };
+      if (id === "leader" || id === "router") {
+        return { id: "router", name: "Leader" };
       }
       return id === "analysis"
         ? { id: "implementation", name: name === "Analysis Agent" ? "Implementation Agent" : name }
@@ -302,6 +304,7 @@ export function normalizeBoardState(value: unknown): BoardState {
           id: text(project?.id),
           name: text(project?.name) || "未命名项目",
           agents: normalizeAgents(project?.agents),
+          leaderThreadId: text(project?.leaderThreadId) || undefined,
         }))
         .filter((project) => project.id)
     : [];
@@ -337,7 +340,7 @@ export function normalizeBoardState(value: unknown): BoardState {
   const collapsedRows: Record<string, boolean> = {};
   if (source.collapsedRows && typeof source.collapsedRows === "object") {
     for (const [rowId, collapsed] of Object.entries(source.collapsedRows)) {
-      if (text(rowId) && collapsed === true) collapsedRows[rowId] = true;
+      if (text(rowId) && typeof collapsed === "boolean") collapsedRows[rowId] = collapsed;
     }
   }
 
@@ -461,11 +464,15 @@ export function mergeDetectedProjects(
         : structuredClone(DEFAULT_AGENTS);
     const automaticName = catalogByRoot.get(cwd)?.name || inferredProjectName(cwd, detectedThreads);
     const storedName = existing?.name && existing.name !== projectName(cwd) ? existing.name : "";
-    return {
+    const project: BoardProject = {
       id: cwd,
       name: storedName || (index === 0 ? legacyProject?.name : "") || automaticName,
       agents,
+      leaderThreadId: existing?.leaderThreadId,
     };
+    const routers=sourceThreads.filter(thread=>threadProjectPath(thread)===cwd&&rowForThread(thread,project)==="router");
+    if(!project.leaderThreadId&&routers.length===1)project.leaderThreadId=routers[0]!.id;
+    return project;
   });
   const firstProjectId = projects[0]?.id;
   const assignments = Object.fromEntries(
@@ -489,11 +496,12 @@ export function mergeDetectedProjects(
 }
 
 function normalizeRole(value: string): string {
-  return value
+  const role = value
     .toLocaleLowerCase()
     .replace(/\bagent\b/g, "")
     .replace(/[^a-z0-9]+/g, "")
     .trim();
+  return role==="leader"?"router":role;
 }
 
 function roleAliases(agent: BoardAgent): Set<string> {

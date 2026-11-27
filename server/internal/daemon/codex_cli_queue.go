@@ -46,7 +46,10 @@ func probeDesktopOwner(ctx context.Context, path string, run ownerProbe) bool {
 			continue
 		}
 		command, err := run(ctx, "ps", "-p", ppid, "-o", "comm=")
-		if err == nil && strings.TrimSpace(string(command)) == "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT" {
+		parentCommand := strings.TrimSpace(string(command))
+		isDesktopHost := parentCommand == "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT" ||
+			(strings.HasPrefix(parentCommand, "/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/") && strings.HasSuffix(parentCommand, "/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)"))
+		if err == nil && isDesktopHost {
 			return true
 		}
 	}

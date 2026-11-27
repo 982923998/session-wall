@@ -21,6 +21,8 @@ func TestProbeDesktopOwner(t *testing.T) {
 		failed, want bool
 	}{
 		{"desktop", "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT", false, true},
+		{"desktop-runtime-host", "/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)", false, true},
+		{"foreign-host", "/tmp/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)", false, false},
 		{"web", "/path/session-wall-server", false, false},
 		{"unavailable", "", true, false},
 	} {

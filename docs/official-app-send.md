@@ -81,3 +81,44 @@ or starts a turn. Actual task execution remains with the desktop writer.
 
 To roll back this increment, use the pre-images tag and its backed-up executable.
 Keep the uploads directory because native conversation history may reference it.
+
+## Leader and office tree, 2026-11-27
+
+Each project has one selected Leader. A single legacy Router is selected
+automatically; multiple candidates require an explicit selection. The selection
+survives catalog refreshes. Router remains a title compatibility alias, with no
+separate Router office or second Leader. Existing conversations are preserved.
+
+The Leader card never folds. Offices show compact employee counts; idle employees
+are hidden behind an expand control. Running and pending-review employees remain
+visible. Direct employee chats, original cards and the chat dialog are preserved.
+Unclassified and historical chats remain in the collapsed other-conversation index.
+
+Only Leader messages receive a bounded project roster and delegation instructions.
+Execution still uses the official desktop queue. Native task tools create and
+contact employees; results must be collected before reporting completion. Branch
+motion comes from recorded native tool events, with no idle animation or invented
+dispatches. Delegated employee turns do not request human review; a later direct
+user turn does. Tool availability remains a property of the official client.
+
+- Previous source: `193a0241a`.
+- Checkpoint tag: `session-wall/pre-office-tree-20261127`.
+- Implementation branch: `codex/leader-office-tree`.
+- Implementation tag: `session-wall/office-tree-20261127`.
+- Backup: `/Users/chenmayao/Library/Application Support/SessionWall/backup-office-tree.OXTLu2`
+  (previous backend executable, LaunchAgent configuration and source bundle).
+
+Validation includes model/organization unit tests, native-event and delegation
+format tests, TypeScript, and browser coverage of the tree plus existing image and
+text composition behavior. Card and Dialog JSX remain unchanged from the checkpoint.
+The user-authorized real test ran through the production send endpoint in
+`Card 控制验证` (`01a08089-fb23-7d42-bfe5-89a968d8a56a`): turn
+`01a21ac1-e571-7131-a6bf-ba2b61f40c12` created employee
+`01a21ac2-2e12-7b33-a6df-4d99bcb6aedf`, received `CARD_EMPLOYEE_READY`,
+dispatched the receipt request, received `CARD_EMPLOYEE_OK`, archived the employee,
+and returned `CARD_LEADER_OK`. The employee used no tools or research files.
+The official desktop helper ownership check also covers the current Aperitif
+helper path; it does not accept arbitrary helpers with the same executable name.
+
+To roll back, restore the checkpoint source and backed-up backend executable;
+leave native task history and uploads intact.

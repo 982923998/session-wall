@@ -30,6 +30,7 @@ test("image selection, drop and paste preserve text sending and failed drafts",a
     await route.fulfill({json:payload,headers:{"access-control-allow-origin":"http://127.0.0.1:3000"}});
   });
   await page.goto("http://127.0.0.1:3000/session-board");
+  await page.locator('[data-org-office="writing"]').click();
   await page.getByRole("button",{name:"writing · upload test",exact:true}).click();
   const dialog=page.getByRole("dialog");
   const input=dialog.locator('input[type="file"]');
