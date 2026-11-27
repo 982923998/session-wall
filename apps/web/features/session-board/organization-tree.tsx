@@ -110,10 +110,9 @@ export function OrganizationTree({leader,departments,candidates,allThreads,rende
         {departments.map(department=>{
           const employees=department.threads.filter(visible);
           const shown=employees.filter(thread=>query||!collapsed(department.id)||isWorking(thread));
-          const busy=department.threads.filter(isWorking).length;
           return <div key={department.id} className="flex min-h-16 items-center gap-10">
-            <button data-org-office={department.id} type="button" aria-expanded={!collapsed(department.id)} onClick={()=>onToggle(department.id)} className="flex w-56 shrink-0 items-center gap-2 rounded-xl border border-surface-border bg-surface-raised p-3 text-left text-caption shadow-xs">
-              <Building2 className="size-4 shrink-0 text-brand"/><span className="flex-1">{department.name}<span className="mt-1 block text-micro text-muted-foreground">{department.threads.length} 位员工{busy?` · ${busy} 位工作中/待审阅`:""}</span></span>{collapsed(department.id)?<ChevronRight className="size-4"/>:<ChevronDown className="size-4"/>}
+            <button data-org-office={department.id} type="button" aria-expanded={!collapsed(department.id)} onClick={()=>onToggle(department.id)} className="flex w-44 shrink-0 items-center gap-2 rounded-xl border border-surface-border bg-surface-raised p-3 text-left text-caption shadow-xs">
+              <Building2 className="size-4 shrink-0 text-brand"/><span className="flex-1">{department.name}<span className="mt-1 block text-micro text-muted-foreground">{department.threads.length} 位员工</span></span>{collapsed(department.id)?<ChevronRight className="size-4"/>:<ChevronDown className="size-4"/>}
             </button>
             <div className="flex min-w-56 flex-1 flex-wrap items-center gap-3">{shown.map(thread=><div key={thread.id} data-org-employee={thread.id} data-office-id={department.id} className="w-fit">{renderCard(thread)}</div>)}{employees.length>shown.length?<button type="button" onClick={()=>onToggle(department.id)} className="rounded-lg border border-dashed border-surface-border px-3 py-2 text-caption text-muted-foreground hover:text-foreground">展开 {employees.length-shown.length} 位空闲员工</button>:null}</div>
           </div>;

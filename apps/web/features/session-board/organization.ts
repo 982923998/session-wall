@@ -6,7 +6,7 @@ export function buildOrganization(board:ProjectBoard){
   const all=[...new Map([...board.rows.flatMap(row=>row.threads),...board.unassignedThreads].map(thread=>[thread.id,thread])).values()];
   const leader=all.find(thread=>thread.id===board.project?.leaderThreadId);
   const departments=board.rows
-    .map(row=>({...row,name:`${row.name.replace(/\s*Agent$/i,"")} 办公室`,threads:row.threads.filter(thread=>thread.id!==leader?.id)}))
+    .map(row=>({...row,name:row.name.replace(/\s*Agent$/i,""),threads:row.threads.filter(thread=>thread.id!==leader?.id)}))
     .filter(row=>row.id!=="router");
   return {leader,departments,allThreads:all,candidates:all.filter(thread=>!thread.unavailable)};
 }
